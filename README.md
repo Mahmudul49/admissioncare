@@ -55,3 +55,4 @@ npm run build && npm run start   # http://localhost:3000  (build+start is reliab
 
 See `docs/NEW_CLIENT.md` for the full per-client onboarding runbook and
 `docs/MIGRATION_NOTES.md` for the old→new mapping.
+# admissioncare
