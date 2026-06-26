@@ -56,13 +56,31 @@ const UserSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
-    role: { type: String, default: "admin" },
+    role: { type: String, default: "admin" }, // admin (tenant) | super_admin
+    tenantId: { type: String, default: null, index: true }, // null for super_admin
+  },
+  { timestamps: true }
+);
+
+// One row per client. tenantId used across collections === Tenant.slug.
+const TenantSchema = new Schema(
+  {
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, required: true },
+    domains: { type: [String], default: [] }, // custom domains attached (Phase 4)
+    status: { type: String, default: "active" }, // trial | active | past_due | suspended
+    plan: { type: String, default: "free" }, // free | pro | business
+    limits: { type: Schema.Types.Mixed, default: {} },
+    stripeCustomerId: String,
+    stripeSubscriptionId: String,
+    trialEndsAt: Date,
   },
   { timestamps: true }
 );
 
 const model = (name, schema) => mongoose.models[name] || mongoose.model(name, schema);
 
+export const Tenant = model("Tenant", TenantSchema);
 export const SiteContent = model("SiteContent", SiteContentSchema);
 export const Course = model("Course", CourseSchema);
 export const Notice = model("Notice", NoticeSchema);

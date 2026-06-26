@@ -2,7 +2,7 @@
 import { connectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { SiteContent, Course, Notice, Testimonial, Faq, Branch, Lead } from "@/models";
-import { TENANT_ID } from "@/lib/site-config";
+import { getTenantId } from "@/lib/tenant";
 
 const MODELS = { courses: Course, notices: Notice, testimonials: Testimonial, faqs: Faq, branches: Branch, leads: Lead };
 
@@ -16,7 +16,7 @@ function ser(docs) {
 export async function adminGetAll() {
   await requireAdmin();
   await connectDB();
-  const t = TENANT_ID;
+  const t = (await getTenantId());
   const [content, courses, notices, testimonials, faqs, branches, leads] = await Promise.all([
     SiteContent.find({ tenantId: t }).sort({ key: 1 }).lean(),
     Course.find({ tenantId: t }).sort({ sort_order: 1 }).lean(),
@@ -40,14 +40,14 @@ export async function adminGetAll() {
 export async function getLeads() {
   await requireAdmin();
   await connectDB();
-  const leads = await Lead.find({ tenantId: TENANT_ID }).sort({ created_at: -1 }).limit(200).lean();
+  const leads = await Lead.find({ tenantId: (await getTenantId()) }).sort({ created_at: -1 }).limit(200).lean();
   return ser(leads);
 }
 
 export async function upsertContent({ key, value }) {
   await requireAdmin();
   await connectDB();
-  await SiteContent.updateOne({ tenantId: TENANT_ID, key }, { $set: { value } }, { upsert: true });
+  await SiteContent.updateOne({ tenantId: (await getTenantId()), key }, { $set: { value } }, { upsert: true });
   return { ok: true };
 }
 
@@ -58,9 +58,9 @@ export async function upsertRow({ table, row }) {
   if (!Model || table === "leads") throw new Error("Invalid table");
   const { id, created_at, tenantId, ...rest } = row;
   if (id) {
-    await Model.updateOne({ _id: id, tenantId: TENANT_ID }, { $set: rest });
+    await Model.updateOne({ _id: id, tenantId: (await getTenantId()) }, { $set: rest });
   } else {
-    await Model.create({ ...rest, tenantId: TENANT_ID });
+    await Model.create({ ...rest, tenantId: (await getTenantId()) });
   }
   return { ok: true };
 }
@@ -71,7 +71,7 @@ export async function updateLeadStatus({ id, status }) {
   await requireAdmin();
   if (!LEAD_STATUSES.includes(status)) throw new Error("Invalid status");
   await connectDB();
-  await Lead.updateOne({ _id: id, tenantId: TENANT_ID }, { $set: { status } });
+  await Lead.updateOne({ _id: id, tenantId: (await getTenantId()) }, { $set: { status } });
   return { ok: true };
 }
 
@@ -80,6 +80,6 @@ export async function deleteRow({ table, id }) {
   await connectDB();
   const Model = MODELS[table];
   if (!Model) throw new Error("Invalid table");
-  await Model.deleteOne({ _id: id, tenantId: TENANT_ID });
+  await Model.deleteOne({ _id: id, tenantId: (await getTenantId()) });
   return { ok: true };
 }

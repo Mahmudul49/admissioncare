@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Lead } from "@/models";
 import { leadSchema, normalizeBdPhone } from "@/lib/validation";
-import { TENANT_ID } from "@/lib/site-config";
+import { getTenantId } from "@/lib/tenant";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req) {
@@ -34,7 +34,7 @@ export async function POST(req) {
 
   await connectDB();
   await Lead.create({
-    tenantId: TENANT_ID,
+    tenantId: await getTenantId(),
     name: parsed.data.name,
     phone,
     student_class: parsed.data.student_class ?? null,
