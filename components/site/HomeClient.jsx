@@ -97,6 +97,26 @@ export function HomeClient({ data }) {
         </div>
       </header>
 
+      {data.notices.length > 0 && (
+        <section className="border-y border-warning/30 bg-gradient-warning shadow-sm">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warning-foreground/15">
+              <Megaphone className="h-3.5 w-3.5 text-warning-foreground" />
+            </div>
+            <div className="marquee-wrap flex-1 overflow-hidden">
+              <div className="flex gap-10 whitespace-nowrap text-sm font-semibold text-warning-foreground" style={{ animation: "scroll 28s linear infinite" }}>
+                {data.notices.concat(data.notices).map((n, i) => (
+                  <span key={`${n.id}-${i}`} className="inline-flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-warning-foreground/50" />{n.text}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <style>{`@keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }`}</style>
+          </div>
+        </section>
+      )}
+
       <section className="relative overflow-hidden bg-gradient-hero text-brand-foreground">
         <div className="pointer-events-none absolute -left-32 -top-16 h-[28rem] w-[28rem] rounded-full bg-warning/12 blur-3xl animate-blob" />
         <div className="pointer-events-none absolute -right-32 bottom-0 h-[32rem] w-[32rem] rounded-full bg-primary/20 blur-3xl animate-blob" style={{ animationDelay: "4s" }} />
@@ -200,26 +220,6 @@ export function HomeClient({ data }) {
       <section className="bg-gradient-to-b from-muted/60 to-background py-10 md:py-14">
         <PosterSlider phone={phone} wa={wa} />
       </section>
-
-      {data.notices.length > 0 && (
-        <section className="border-y border-warning/30 bg-gradient-warning shadow-sm">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warning-foreground/15">
-              <Megaphone className="h-3.5 w-3.5 text-warning-foreground" />
-            </div>
-            <div className="marquee-wrap flex-1 overflow-hidden">
-              <div className="flex gap-10 whitespace-nowrap text-sm font-semibold text-warning-foreground" style={{ animation: "scroll 28s linear infinite" }}>
-                {data.notices.concat(data.notices).map((n, i) => (
-                  <span key={`${n.id}-${i}`} className="inline-flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-warning-foreground/50" />{n.text}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <style>{`@keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }`}</style>
-          </div>
-        </section>
-      )}
 
       <Section id="about" title={about.title ?? "আমাদের সম্পর্কে"} kicker="পরিচিতি">
         <div className="mx-auto max-w-3xl">
