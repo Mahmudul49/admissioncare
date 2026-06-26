@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -8,10 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trash2, LogOut, Save, Plus, Shield, LayoutDashboard, Users, FileText, BookOpen, Megaphone, MessageSquare, HelpCircle, MapPin, Lock, Mail, Globe, Download, Palette, Settings } from "lucide-react";
+import { Trash2, LogOut, Save, Plus, Shield, LayoutDashboard, Users, FileText, BookOpen, Megaphone, MessageSquare, HelpCircle, MapPin, Lock, Mail, Globe, Download, Palette, Settings, RefreshCw } from "lucide-react";
 import { DEFAULT_THEME } from "@/lib/theme";
 import { SITE_NAME } from "@/lib/site-config";
-import { adminGetAll, upsertContent, upsertRow, deleteRow, updateLeadStatus } from "./actions";
+import { adminGetAll, getLeads, upsertContent, upsertRow, deleteRow, updateLeadStatus } from "./actions";
 
 const LEAD_STATUS_OPTIONS = [
   { value: "new", label: "নতুন" },
@@ -96,7 +96,14 @@ function Dashboard({ initialData, email }) {
   const router = useRouter();
   const [data, setData] = useState(initialData);
   const refresh = async () => { try { setData(await adminGetAll()); } catch { router.refresh(); } };
+  const refreshLeads = async () => { try { const leads = await getLeads(); setData((d) => ({ ...d, leads })); } catch {} };
   const onLogout = async () => { await signOut({ redirect: false }); router.refresh(); };
+
+  // Near-real-time leads: poll every 20s so new visitor submissions appear without a reload.
+  useEffect(() => {
+    const id = setInterval(refreshLeads, 20000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-muted/40 to-background">
@@ -132,7 +139,7 @@ function Dashboard({ initialData, email }) {
               );
             })}
           </TabsList>
-          <TabsContent value="leads"><LeadsTable rows={data.leads} onChanged={refresh} /></TabsContent>
+          <TabsContent value="leads"><LeadsTable rows={data.leads} onChanged={refresh} onRefresh={refreshLeads} /></TabsContent>
           <TabsContent value="content"><ContentEditor rows={data.content} onSaved={refresh} /></TabsContent>
           <TabsContent value="courses"><RowsEditor table="courses" rows={data.courses} fields={[{ k: "title" }, { k: "description", t: "textarea" }, { k: "bullets", t: "json" }, { k: "sort_order", t: "number" }, { k: "active", t: "checkbox" }]} onChanged={refresh} /></TabsContent>
           <TabsContent value="notices"><RowsEditor table="notices" rows={data.notices} fields={[{ k: "text" }, { k: "sort_order", t: "number" }, { k: "active", t: "checkbox" }]} onChanged={refresh} /></TabsContent>
@@ -183,16 +190,26 @@ function exportLeadsToExcel(rows) {
   URL.revokeObjectURL(url);
 }
 
-function LeadsTable({ rows, onChanged }) {
-  if (!rows.length) return <p className="mt-4 text-sm text-muted-foreground">এখনো কোনো লিড নেই।</p>;
-  return (
-    <div className="mt-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">মোট <b>{rows.length}</b> টি লিড</p>
-        <Button size="sm" variant="outline" onClick={() => { exportLeadsToExcel(rows); toast.success("Excel ফাইল ডাউনলোড হচ্ছে"); }}>
+function LeadsTable({ rows, onChanged, onRefresh }) {
+  const header = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-secondary" /> রিয়েল-টাইম · মোট <b>{rows.length}</b> টি লিড
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={async () => { await onRefresh?.(); toast.success("রিফ্রেশ হয়েছে"); }}>
+          <RefreshCw className="mr-2 h-4 w-4" />রিফ্রেশ
+        </Button>
+        <Button size="sm" variant="outline" disabled={!rows.length} onClick={() => { exportLeadsToExcel(rows); toast.success("Excel ফাইল ডাউনলোড হচ্ছে"); }}>
           <Download className="mr-2 h-4 w-4" />Excel ডাউনলোড
         </Button>
       </div>
+    </div>
+  );
+  if (!rows.length) return <div className="mt-4 space-y-3">{header}<p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">এখনো কোনো লিড নেই। ফর্ম থেকে নতুন আবেদন এলে এখানে রিয়েল-টাইমে দেখা যাবে।</p></div>;
+  return (
+    <div className="mt-4 space-y-3">
+      {header}
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-xs uppercase">

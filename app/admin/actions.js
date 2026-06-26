@@ -37,6 +37,13 @@ export async function adminGetAll() {
   };
 }
 
+export async function getLeads() {
+  await requireAdmin();
+  await connectDB();
+  const leads = await Lead.find({ tenantId: TENANT_ID }).sort({ created_at: -1 }).limit(200).lean();
+  return ser(leads);
+}
+
 export async function upsertContent({ key, value }) {
   await requireAdmin();
   await connectDB();
