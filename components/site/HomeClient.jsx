@@ -55,8 +55,8 @@ export function HomeClient({ data }) {
   const pixelId = tracking.facebook_pixel_id || undefined;
   const onCallClick = () => { try { fbTrack("Contact", { method: "phone" }); } catch {} };
 
-  const phone = contact.phone ?? "01763-152135";
-  const wa = contact.whatsapp ?? "8801763152135";
+  const phone = contact.phone ?? "01331669152";
+  const wa = contact.whatsapp ?? "8801331669152";
   const waMsg = contact.whatsappMessage ?? "";
   const waUrl = `https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}`;
   const telUrl = `tel:${phone.replace(/[^0-9+]/g, "")}`;

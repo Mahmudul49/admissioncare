@@ -105,8 +105,8 @@ export function LeadForm({ compact, onSubmitted, whatsapp, phone, copy }) {
   }
 
   if (success) {
-    const wa = whatsapp ?? "8801763152135";
-    const tel = phone ?? "01763-152135";
+    const wa = whatsapp ?? "8801331669152";
+    const tel = phone ?? "01331669152";
     const waMsg = `আসসালামু আলাইকুম, আমি ${success.name}। আমি ভর্তির জন্য আবেদন করেছি (${classMode === "online" ? "অনলাইন" : "অফলাইন"} ক্লাস)। দয়া করে যোগাযোগ করুন।`;
     return (
       <div className="space-y-4 text-center text-foreground">
