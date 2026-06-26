@@ -1,10 +1,10 @@
 "use server";
 import { connectDB } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireTenantAdmin } from "@/lib/auth";
 import { SiteContent, Course, Notice, Testimonial, Faq, Branch, Lead } from "@/models";
-import { getTenantId } from "@/lib/tenant";
 
 const MODELS = { courses: Course, notices: Notice, testimonials: Testimonial, faqs: Faq, branches: Branch, leads: Lead };
+const LEAD_STATUSES = ["new", "contacted", "admitted", "cancelled"];
 
 function ser(docs) {
   return docs.map((d) => {
@@ -14,9 +14,8 @@ function ser(docs) {
 }
 
 export async function adminGetAll() {
-  await requireAdmin();
+  const t = await requireTenantAdmin();
   await connectDB();
-  const t = (await getTenantId());
   const [content, courses, notices, testimonials, faqs, branches, leads] = await Promise.all([
     SiteContent.find({ tenantId: t }).sort({ key: 1 }).lean(),
     Course.find({ tenantId: t }).sort({ sort_order: 1 }).lean(),
@@ -38,48 +37,46 @@ export async function adminGetAll() {
 }
 
 export async function getLeads() {
-  await requireAdmin();
+  const t = await requireTenantAdmin();
   await connectDB();
-  const leads = await Lead.find({ tenantId: (await getTenantId()) }).sort({ created_at: -1 }).limit(200).lean();
+  const leads = await Lead.find({ tenantId: t }).sort({ created_at: -1 }).limit(200).lean();
   return ser(leads);
 }
 
-export async function upsertContent({ key, value }) {
-  await requireAdmin();
+export async function updateLeadStatus({ id, status }) {
+  const t = await requireTenantAdmin();
+  if (!LEAD_STATUSES.includes(status)) throw new Error("Invalid status");
   await connectDB();
-  await SiteContent.updateOne({ tenantId: (await getTenantId()), key }, { $set: { value } }, { upsert: true });
+  await Lead.updateOne({ _id: id, tenantId: t }, { $set: { status } });
+  return { ok: true };
+}
+
+export async function upsertContent({ key, value }) {
+  const t = await requireTenantAdmin();
+  await connectDB();
+  await SiteContent.updateOne({ tenantId: t, key }, { $set: { value } }, { upsert: true });
   return { ok: true };
 }
 
 export async function upsertRow({ table, row }) {
-  await requireAdmin();
+  const t = await requireTenantAdmin();
   await connectDB();
   const Model = MODELS[table];
   if (!Model || table === "leads") throw new Error("Invalid table");
   const { id, created_at, tenantId, ...rest } = row;
   if (id) {
-    await Model.updateOne({ _id: id, tenantId: (await getTenantId()) }, { $set: rest });
+    await Model.updateOne({ _id: id, tenantId: t }, { $set: rest });
   } else {
-    await Model.create({ ...rest, tenantId: (await getTenantId()) });
+    await Model.create({ ...rest, tenantId: t });
   }
   return { ok: true };
 }
 
-const LEAD_STATUSES = ["new", "contacted", "admitted", "cancelled"];
-
-export async function updateLeadStatus({ id, status }) {
-  await requireAdmin();
-  if (!LEAD_STATUSES.includes(status)) throw new Error("Invalid status");
-  await connectDB();
-  await Lead.updateOne({ _id: id, tenantId: (await getTenantId()) }, { $set: { status } });
-  return { ok: true };
-}
-
 export async function deleteRow({ table, id }) {
-  await requireAdmin();
+  const t = await requireTenantAdmin();
   await connectDB();
   const Model = MODELS[table];
   if (!Model) throw new Error("Invalid table");
-  await Model.deleteOne({ _id: id, tenantId: (await getTenantId()) });
+  await Model.deleteOne({ _id: id, tenantId: t });
   return { ok: true };
 }
